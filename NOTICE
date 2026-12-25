@@ -1,0 +1,39 @@
+doom4cyd - third-party works and provenance
+===========================================
+
+This project is a combined work. Read this before redistributing source or binaries.
+
+1. Doom engine - GPL-2.0
+   - The Doom source code is (c) 1993-1999 id Software and was released under the GNU
+     General Public License version 2 in 1999.
+   - firmware/components/doom/engine/ and include/ hold GBADoom
+     (https://github.com/doomhack/GBADoom), a port of PrBoom (GPL-2.0) to the Game Boy
+     Advance, taken from its upstream master and modified for doom4cyd. Local changes are
+     marked "doom4cyd:" in the source; see docs/DECISIONS.md for why each exists.
+   - tools/gbawadutil/ is GBADoom's GbaWadUtil, the WAD preprocessor from the same
+     repository (GPL-2.0), vendored with its data/gbadoom.wad table file. It is a build
+     tool: it needs Qt6 (LGPL-3.0/GPL-3.0) on the host and is not part of the firmware.
+   - Because the firmware links the Doom engine, the whole firmware and this repository
+     are distributed under GPL-2.0 (see LICENSE).
+
+2. DOOM shareware data - id Software shareware terms (not GPL)
+   - vendor/DOOM1.WAD is the unmodified DOOM shareware v1.9 IWAD, 4,196,020 bytes,
+     SHA-256 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771,
+     (c) id Software. It is not covered by the GPL.
+   - The shareware release may be redistributed unmodified. The WAD image the web
+     flasher serves (built by tools/wadpack) is a trimmed, repacked derivative of it.
+
+3. Board facts and measurements
+   - The CYD hardware map, display init table, bus split, touch mapping and CH340 notes
+     follow the CYD field guide written for the cyd4agents project (same author,
+     ~/ao/projects/cydinfo.md).
+   - "The speaker amplifier is enabled by GPIO4, active low" was measured on this board
+     family by the CYD-MP3-Player stage-0 pin walk
+     (https://github.com/Garionhk/CYD-MP3-Player, docs/stage0_results.md). No code
+     was copied; the DAC continuous write-alignment note there saved a debugging round.
+   - The engine runs at GBADoom's native 240x160 resolution with GBA-layout text and
+     status bar as upstream provides them.
+
+4. Web flasher (docs/flasher/)
+   - esp-web-tools (Apache-2.0): vendored install button, see vendor/esp-web-tools/LICENSE.
+   - No CDN, no analytics, no external fonts.

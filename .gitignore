@@ -1,0 +1,23 @@
+# Build products
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+firmware/components/doom/tools/
+tools/gbawadutil/tools/GbaWadUtil/build/
+tools/gbawadutil/GbaWadUtil/GbaWadUtil
+*.o
+*.a
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Host tests temp
+tests/_tmp_*
+
+# OS / editors
+.DS_Store
+*.swp
