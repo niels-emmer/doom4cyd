@@ -1,0 +1,36 @@
+# Board: ESP32-2432S028R ("CYD"), ESP32-WROOM-32, 4 MB flash, no PSRAM, no WiFi/BT.
+CONFIG_IDF_TARGET="esp32"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_40M=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+
+# The game loop is CPU-bound: speed first. The app partition is 640 KB; if this stops fitting,
+# the engine hot files stay at -O2 and the rest can drop to -Os.
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# Main task only starts the Doom task; Doom gets its own 24 KB static-stack task.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+CONFIG_FREERTOS_HZ=1000
+
+# Console: UART0 at 115200 (CH340 on the CYD).
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
+
+# No OTA, no networking: keep the radio off and the binary lean.
+CONFIG_BT_ENABLED=n
+
+# Watchdog: the Doom task runs the game loop without yielding for long stretches; the task
+# watchdog is fed by the idle tasks on core 0. Keep the default interrupt watchdog off the render
+# task by leaving it at its default (it sits on the timer ISR, not on our loop).
+CONFIG_ESP_TASK_WDT_PANIC=n
+
+# The Doom task owns core 1 and never blocks, so its idle task never runs: the task watchdog
+# would fire on a healthy game. The interrupt watchdog stays on.
+CONFIG_ESP_TASK_WDT_INIT=n

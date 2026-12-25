@@ -1,0 +1,12 @@
+# doom4cyd on the CYD: 4 MB flash, no PSRAM, no OTA (updates are USB only).
+#
+#   nvs     NVS: touch calibration, settings, banner flag
+#   factory the firmware (640 KB budget)
+#   wad     the packed DOOM1.WAD image, memory-mapped straight from flash
+#   saves   Doom save slots + settings shadow (32 KB)
+#
+# Name,     Type, SubType, Offset,   Size,     Flags
+nvs,        data, nvs,     0x9000,   0x4000,
+factory,    app,  factory, 0x10000,  0xA0000,
+wad,        data, 0x40,    0xB0000,  0x348000,
+saves,      data, 0x41,    0x3F8000, 0x8000,

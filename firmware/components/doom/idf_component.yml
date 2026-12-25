@@ -1,0 +1,5 @@
+# Pinned exactly: the ILI9341 panel component carries the init-cmd struct layout the CYD
+# vendor init table is written against.
+dependencies:
+  idf: ">=6.0.0"
+  espressif/esp_lcd_ili9341: "2.1.0"
