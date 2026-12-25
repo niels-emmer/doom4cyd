@@ -83,6 +83,10 @@ leave those circular symbols undefined. One archive, no cycle.
   toggles; USE and FIRE hold `KEYD_A`/`KEYD_B`; the stick quantises to the arrow keys with a 16 px
   dead zone, and in strafe mode its X axis emits `KEYD_L`/`KEYD_R` instead. RUN writes the engine's
   `_g->alwaysRun` (G_BuildTiccmd: `speed = key_use ^ alwaysRun`).
+- Saves (`port/sram.c`): the 32 KB partition holds two copies of the 4 KB shadow (magic + sequence
+  + CRC32 header each). A flush erases and writes only the inactive copy, verifies the read-back
+  and flips to it, so a power loss mid-write keeps the previous good copy and an unchanged shadow
+  costs no erase.
 - The serial console doubles as a keyboard on the bench: `w a s d` move/turn, `q e` strafe, `f`
   fire, space use, `m` menu, `t` map. Keys are held 180 ms per byte.
 
@@ -142,8 +146,9 @@ tables agree. Local edits:
    stay harmless); the episode 2/3 `WILV` level-name cards pruned (the shareware episode menu
    still draws `M_EPI2`/`M_EPI3`, so those pictures stay); `HELP1/2`, `CREDIT`, `WIMAP0`
    replaced by a 1.5 KB black patch; every `DS*` re-encoded as IMA ADPCM at 11025 Hz.
-4. Result: 3,418,184 bytes, 22,456 spare in the 3,375 KB partition; the image is byte-identical
-   whether the tool runs from Docker (macOS) or natively (Linux CI).
+4. Result: 3,418,184 bytes, 22,456 spare in the 3,375 KB partition. The image is deterministic:
+   a Docker build on macOS and a native Linux build were compared once by hand (same SHA-256), and
+   CI now enforces that a fresh native build matches the `docs/flasher/bin/wad.bin` it ships.
 
 The engine checks the image version at boot (`GBAVER` lump must be 15, matching its
 `DOOM_IWAD_VERSION`).

@@ -90,12 +90,15 @@ is GPIO4 (red LED net) on this board family and must be driven LOW; the firmware
 `I_InitSound`. No Bluetooth: the BT stack does not fit beside Doom on this chip. No speaker is
 fitted on the development unit, so acoustic output is unverified (software path proven by counters).
 
-## D12 — Saves: 4 KB shadow in the `saves` partition, read-back verify, `SaveSRAM` fix
+## D12 — Saves: 4 KB shadow in the `saves` partition, two-copy flush with CRC, `SaveSRAM` fix
 
 Upstream's non-GBA `SaveSRAM`/`LoadSRAM` are no-ops; saves appeared to succeed ("GAME SAVED.") but
-never persisted. `gba_functions.h` now routes them to `SramWrite`/`SramRead`; flush erases the
-sector, writes 4 KB and reads the first bytes back (the save is reported failed if they differ).
-Verified: save → reset → LOAD GAME shows the slot label.
+never persisted. `gba_functions.h` now routes them to `SramWrite`/`SramRead`. The partition holds
+two copies of the shadow (magic + sequence + CRC32 in a 16-byte header): a flush erases and writes
+only the inactive copy, reads it back and verifies it, then flips — so a power cut mid-write keeps
+the previous copy, and writing an identical shadow (the engine saves settings on menu ticks) costs
+no erase. On boot the newest copy with a valid CRC wins. Verified: save → reset → LOAD GAME shows
+the slot label.
 
 ## D13 — No 1 MB reciprocal table
 
@@ -114,6 +117,17 @@ The packer's logic (cuts, ADPCM, WAD io) is tested in python; the firmware's C d
 against vectors the packer's encoder produced, so encoder and decoder can never drift apart. The
 WAD-image test runs only when `firmware/build/wad.bin` exists (CI runs the tests again after
 packing).
+
+## D17 — Review fixes before the first release tag
+
+A read-only review pass found, and this commit fixed: the audio task/engine task race on the
+voice table (now behind a spinlock, and the sample count is clamped to the lump length); the overlay
+stick now only accepts touches inside its drawn disc; RUN seeds from and writes `_g->alwaysRun` only
+on toggle (no longer overwrites the engine's saved setting each poll); `display_fill_rect` waits
+for in-flight DMA bands; calibration blobs with implausible spans or raw values are rejected;
+`--drop-maps` validates names and warns that level exits are not rewired; the flasher FAQ no longer
+claims saves survive an *Erase device* run. Front-end tests for the calibration and hit-test logic
+remain a gap (those two are still board-verified only).
 
 ## D16 — Verification approach
 

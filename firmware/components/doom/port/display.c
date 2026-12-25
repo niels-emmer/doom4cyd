@@ -262,6 +262,12 @@ void display_fill_rect(int x, int y, int w, int h, uint16_t rgb565)
         return;
     }
 
+    // s_band[0] may still be the source of a DMA band left in flight by display_present();
+    // let the bus drain before overwriting it.
+    while (s_inflight > 0) {
+        wait_one();
+    }
+
     const uint16_t pixel = (uint16_t)((rgb565 >> 8) | (rgb565 << 8));
     const int cols = w > OUT_W ? OUT_W : w;
     const int rows = h > BAND_ROWS ? BAND_ROWS : h;

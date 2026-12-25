@@ -21,7 +21,7 @@ original micro-USB CYD with an ILI9341 panel).
 | **Controls** | Semi-transparent touch overlay: virtual stick, USE, RUN (toggle), STRAFE (toggle), FIRE, MENU and MAP corners; BOOT button opens the menu |
 | **Calibration** | First-boot wizard (four taps) because resistive ranges differ per board; stored in NVS; hold BOOT at power-on to redo it |
 | **Sound** | The original DMX sound effects (IMA ADPCM, 11 kHz), 8-voice mixer, ESP32 DAC2 (GPIO26) → 8002A amp |
-| **Saving** | Eight save slots and the engine's settings in a 32 KB flash partition; saves survive power-off and firmware re-flashes |
+| **Saving** | Eight save slots and the engine's settings in a 32 KB flash partition; saves survive power-off and re-flashes that leave the partition alone (uncheck *Erase device*) |
 | **Engine features** | Title screen, episode + skill select, menu, automap, status bar, cheats, save/load |
 | **Not included** | Music, demo playback, help/credits screens — cut to fit 4 MB of flash (the shareware WAD alone is 4.2 MB) |
 | **Network** | None. No WiFi, no Bluetooth, no telemetry |
@@ -64,7 +64,9 @@ The overlay is drawn over the game by the display layer:
 
 1. Open <https://niels-emmer.github.io/doom4cyd/> in desktop **Chrome** or **Edge** (Web Serial).
 2. Connect the board with a USB **data** cable, click **Install firmware**, pick the CH340 serial port.
-   Leave **Erase device** checked on a board that ran other firmware — the partition layout changes.
+   Leave **Erase device** checked on a board that ran other firmware — the partition layout changes,
+   and erasing also wipes calibration and saves. On a board already running doom4cyd, uncheck it to
+   keep both.
 3. The board restarts to the title screen. On first boot it shows four crosshairs (top-left,
    top-right, bottom-right, bottom-left): tap each firmly. Then tap **USE** and start a new game.
 

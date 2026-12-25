@@ -21,7 +21,7 @@ Cuts and their reason (byte counts from the real v1.9 WAD):
   HELP2/CREDIT/WIMAP0  111 K  help/credits/intermission map, replaced by a 1.5 KB
                            all-black patch each (the engine still draws them)
   SFX (DS*)         640 K  -> IMA ADPCM 4-bit @ 11025 Hz, ~264 K. The engine's
-                           own mixer (firmware/main/audio.c) decodes this format.
+                           own mixer (firmware/components/doom/port/i_audio.c) decodes this.
 
 Anything that does not fit fails the pack loudly; never silently truncate.
 """
@@ -247,6 +247,10 @@ def encode_sfx(lump_name, blob, adpcm):
 
 def transform(lumps, drop_maps, adpcm, keep_music=False, raw_lumps=None):
     """Apply the doom4cyd cuts. Returns (new_lumps, report dict)."""
+    unknown = set(drop_maps) - MAP_MARKERS
+    if unknown:
+        raise ValueError(f"unknown map(s) for --drop-maps: {', '.join(sorted(unknown))} "
+                         f"(known: {', '.join(sorted(MAP_MARKERS))})")
     out = []
     report = {}
     present = {name for name, _ in lumps}
@@ -262,10 +266,12 @@ def transform(lumps, drop_maps, adpcm, keep_music=False, raw_lumps=None):
             if in_dropped:
                 report["dropped maps"] = report.get("dropped maps", 0) + len(data)
                 continue
-        elif name in MAP_CHILDREN and in_dropped:
-            report["dropped maps"] = report.get("dropped maps", 0) + len(data)
-            continue
         elif name in MAP_CHILDREN:
+            if in_dropped:
+                report["dropped maps"] = report.get("dropped maps", 0) + len(data)
+                continue
+        else:
+            # any other lump ends a dropped map group, so nothing unrelated is swallowed
             in_dropped = False
 
         if name.startswith("DEMO"):
@@ -362,8 +368,16 @@ def pack(args):
         ident, lumps = read_wad(gba_wad)
 
     drop_maps = set(filter(None, (args.drop_maps or "").split(",")))
-    out, saves = transform(lumps, drop_maps, adpcm=not args.no_adpcm, keep_music=args.keep_music,
-                           raw_lumps=read_wad(in_wad)[1])
+    if drop_maps:
+        # The engine's level routing is not patched: its exit table still points at the dropped
+        # map (e.g. E1M3's secret exit to E1M9). Experimental flag only.
+        print("wadpack: WARNING: --drop-maps is experimental; the engine's level exits are not "
+              "rewired and may point at a missing map", file=sys.stderr)
+    try:
+        out, saves = transform(lumps, drop_maps, adpcm=not args.no_adpcm, keep_music=args.keep_music,
+                               raw_lumps=read_wad(in_wad)[1])
+    except ValueError as exc:
+        raise SystemExit(f"wadpack: {exc}")
     total = write_wad(args.out, ident, out)
 
     groups = report_sizes(out)

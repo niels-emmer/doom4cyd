@@ -222,6 +222,8 @@ static int s_sent_mask;
 static bool s_run;    // RUN toggle: sets the engine's alwaysRun
 static bool s_strafe; // STRAFE toggle: stick left/right strafes instead of turning
 
+static bool s_run_inited;
+
 static void post_key(evtype_t type, int key)
 {
     event_t ev;
@@ -246,9 +248,15 @@ static zone_t hit_test(int x, int y)
             return b->zone;
         }
     }
-    // Everything left of the button column, below the top corner strip, is the stick.
+    // The stick only answers inside its drawn disc (plus a small finger margin); elsewhere on
+    // the left side a tap does nothing rather than grabbing the stick invisibly.
     if (x < 196 && y >= 30) {
-        return ZONE_STICK;
+        const int dx = x - STICK_CX;
+        const int dy = y - STICK_CY;
+        const int reach = STICK_R + 10;
+        if (dx * dx + dy * dy <= reach * reach) {
+            return ZONE_STICK;
+        }
     }
     return ZONE_NONE;
 }
@@ -266,6 +274,13 @@ static void apply_mask(int mask)
 
 void ui_poll(void)
 {
+    if (!s_run_inited) {
+        // First poll: adopt the engine's own always-run setting (restored from the settings
+        // record / changed in Options) instead of overwriting it with our default.
+        s_run = _g->alwaysRun != 0;
+        s_run_inited = true;
+    }
+
     int rx = 0;
     int ry = 0;
     const bool pressed = touch_read_raw(&rx, &ry);
@@ -288,6 +303,7 @@ void ui_poll(void)
             break;
         case ZONE_RUN:
             s_run = !s_run;
+            _g->alwaysRun = s_run ? 1 : 0;
             break;
         case ZONE_STRAFE:
             s_strafe = !s_strafe;
@@ -333,9 +349,6 @@ void ui_poll(void)
         }
     }
     s_pressed_prev = pressed;
-
-    // RUN toggle drives the engine's own always-run setting (G_BuildTiccmd: speed = use ^ alwaysRun).
-    _g->alwaysRun = s_run ? 1 : 0;
 
     apply_mask(mask);
 }

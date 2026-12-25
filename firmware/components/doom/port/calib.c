@@ -1,5 +1,6 @@
 #include "calib.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "display.h"
@@ -35,7 +36,17 @@ bool calib_load(touch_cal_t *out)
     if (err != ESP_OK || len != sizeof(*out) || out->magic != TOUCH_CAL_MAGIC) {
         return false;
     }
-    if (out->x_a == out->x_b || out->y_a == out->y_b) {
+    // Plausibility: a real panel spans hundreds of raw counts (0..4095) per axis. A corrupt
+    // blob with a tiny span would map every tap to a rail.
+    const int span_x = abs((int)out->x_b - (int)out->x_a);
+    const int span_y = abs((int)out->y_b - (int)out->y_a);
+    const int16_t raws[4] = {out->x_a, out->x_b, out->y_a, out->y_b};
+    for (int i = 0; i < 4; i++) {
+        if (raws[i] < 0 || raws[i] > 4095) {
+            return false;
+        }
+    }
+    if (span_x < 200 || span_y < 200 || out->swap_xy > 1) {
         return false;
     }
     ESP_LOGI(TAG, "loaded calibration: x[%d,%d] y[%d,%d] swap=%u", out->x_a, out->x_b, out->y_a,

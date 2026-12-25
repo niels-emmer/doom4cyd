@@ -92,7 +92,7 @@ class TransformTest(unittest.TestCase):
         lumps = []
         for i, n in enumerate(names):
             if n == "DSTEST":
-                data = W.encode_sfx.__name__ and struct.pack("<HHI", 3, 13379, 4) + bytes([0, 10, 20, 30])
+                data = struct.pack("<HHI", 3, 13379, 4) + bytes([0, 10, 20, 30])
             elif n.startswith("E1M") and n in ("E1M1", "E1M6"):
                 data = b""
             elif n == "THINGS":
@@ -134,6 +134,12 @@ class TransformTest(unittest.TestCase):
         self.assertGreater(report["demos"], 0)
         self.assertLess(report["dropped maps"], 0)
         self.assertGreater(report["stubbed screens"], 0)
+
+    def test_drop_maps_rejects_unknown_names(self):
+        with self.assertRaises(ValueError):
+            W.transform(self._wad(), drop_maps={"E1M10"}, adpcm=True)
+        with self.assertRaises(ValueError):
+            W.transform(self._wad(), drop_maps={"MAP01"}, adpcm=True)
 
     def test_keep_music_option(self):
         out, _ = W.transform(self._wad(), drop_maps=set(), adpcm=True, keep_music=True)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>doom4cyd — install Doom on your Cheap Yellow Display from your browser</title>
-<meta name="description" content="Flash doom4cyd v0.1.0 (Doom shareware Episode 1, touch controls, sound effects) to a Sunton ESP32-2432S028R CYD straight from Chrome or Edge. No toolchain: the browser writes firmware, WAD image and all over USB.">
+<meta name="description" content="Flash doom4cyd v0.1.1 (Doom shareware Episode 1, touch controls, sound effects) to a Sunton ESP32-2432S028R CYD straight from Chrome or Edge. No toolchain: the browser writes firmware, WAD image and all over USB.">
 <meta name="theme-color" content="#0B0F14">
 <meta property="og:type" content="website">
 <meta property="og:title" content="doom4cyd — Doom on the Cheap Yellow Display">
@@ -182,7 +182,7 @@
           <a class="btn btn-ghost" href="https://github.com/niels-emmer/doom4cyd" rel="noopener">View source</a>
         </div>
         <p class="hero-meta">
-          Firmware <code>v0.1.0</code> · ESP32-WROOM-32 · 4&nbsp;MB flash · ILI9341 320×240 · XPT2046 touch · GPL-2.0
+          Firmware <code>v0.1.1</code> · ESP32-WROOM-32 · 4&nbsp;MB flash · ILI9341 320×240 · XPT2046 touch · GPL-2.0
         </p>
       </div>
       <figure class="device">
@@ -198,7 +198,7 @@
       <div class="install">
         <div>
           <div class="badges">
-            <span class="badge">v0.1.0</span>
+            <span class="badge">v0.1.1</span>
             <span class="badge badge-plain">ESP32</span>
             <span class="badge badge-plain">Web Serial</span>
             <span class="badge badge-plain">one-click image</span>
@@ -216,14 +216,15 @@
         </div>
         <div class="install-action">
           <span class="label">Browser installer</span>
-          <span class="version">doom4cyd 0.1.0 · 3.8 MB total</span>
+          <span class="version">doom4cyd 0.1.1 · 3.8 MB total</span>
           <esp-web-install-button manifest="manifest.json">
             <span slot="unsupported">This browser cannot talk to serial devices. Open this page in desktop Chrome or Edge.</span>
             <span slot="not-allowed">Flashing needs a secure context. Serve this page over HTTPS or localhost.</span>
           </esp-web-install-button>
           <p class="install-help">
             On a board that ran other firmware, leave <strong>Erase device</strong> checked: the
-            partition layout changes. Uncheck it only to keep your touch calibration.
+            partition layout changes. Uncheck it on a board already running doom4cyd to keep your
+            touch calibration and save slots.
           </p>
         </div>
       </div>
@@ -362,7 +363,7 @@
       </details>
       <details class="faq">
         <summary>What does "Erase device" do?</summary>
-        <p>It wipes the whole flash before writing, including the NVS touch calibration. Doom's save slots live in their own partition (offset 0x3F8000) that this flasher does not touch, so saves survive — except that ticking <em>Erase device</em> erases those too. On a board that ran other firmware (the partition layout changes), leave it checked.</p>
+        <p>It wipes the whole chip before writing — the NVS touch calibration and Doom's save partition included. The save slots live in their own partition (offset 0x3F8000) that the flasher itself never writes to, so on a board that already runs doom4cyd, unchecking <em>Erase device</em> keeps both your calibration and your saves. On a board that ran other firmware (the partition layout changes), leave it checked.</p>
       </details>
       <details class="faq">
         <summary>How do I redo the touch calibration?</summary>
@@ -390,7 +391,7 @@
 
 <footer>
   <div class="wrap">
-    <span>doom4cyd v0.1.0 — Doom shareware © id Software; firmware GPL-2.0.</span>
+    <span>doom4cyd v0.1.1 — Doom shareware © id Software; firmware GPL-2.0.</span>
     <span>
       <a href="https://github.com/niels-emmer/doom4cyd" rel="noopener">GitHub</a> ·
       <a href="https://github.com/niels-emmer/doom4cyd/blob/main/docs/ARCHITECTURE.md" rel="noopener">Architecture</a> ·

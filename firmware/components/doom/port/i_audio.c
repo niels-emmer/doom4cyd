@@ -47,6 +47,9 @@ typedef struct {
 } voice_t;
 
 static voice_t s_voice[VOICES];
+// I_StartSound runs on the Doom task (core 1), the mixer on the audio task (core 0); the voice
+// table is the only state they share, and every access goes through this spinlock.
+static portMUX_TYPE s_voice_mux = portMUX_INITIALIZER_UNLOCKED;
 static int16_t s_lump_cache[NUMSFX]; // sfx id -> lump number, -1 unknown
 static uint8_t s_mix[MIX_SAMPLES];
 static dac_continuous_handle_t s_dac;
@@ -104,9 +107,11 @@ static void mix_buffer(uint8_t *out, int samples)
         if ((i & 1) == 0) {
             int32_t acc = 0;
             for (int v = 0; v < VOICES; v++) {
+                taskENTER_CRITICAL(&s_voice_mux);
                 if (s_voice[v].active) {
                     acc += (int32_t)voice_next(&s_voice[v]) * s_voice[v].gain;
                 }
+                taskEXIT_CRITICAL(&s_voice_mux);
             }
             acc >>= 8;
             if (acc > 127) {
@@ -145,9 +150,11 @@ static void mixer_task(void *arg)
         s_stat_writes++;
         {
             int active = 0;
+            taskENTER_CRITICAL(&s_voice_mux);
             for (int v = 0; v < VOICES; v++) {
                 active += s_voice[v].active ? 1 : 0;
             }
+            taskEXIT_CRITICAL(&s_voice_mux);
             s_stat_active = active;
         }
         if (err != ESP_OK) {
@@ -245,24 +252,42 @@ int I_StartSound(int id, int channel, int vol, int sep)
         return channel;
     }
     const uint16_t fmt = (uint16_t)(p[0] | (p[1] << 8));
-    const uint32_t nsamples = (uint32_t)p[4] | ((uint32_t)p[5] << 8) | ((uint32_t)p[6] << 16) |
-                              ((uint32_t)p[7] << 24);
+    uint32_t nsamples = (uint32_t)p[4] | ((uint32_t)p[5] << 8) | ((uint32_t)p[6] << 16) |
+                        ((uint32_t)p[7] << 24);
     if (nsamples == 0 || (fmt != SFX_FMT_ADPCM && fmt != SFX_FMT_PCM8)) {
         return channel;
     }
+    // Never trust the header's sample count beyond the bytes actually in the lump: the mixer
+    // reads straight out of the memory-mapped flash and a corrupt lump must not run past it.
+    uint32_t max_samples;
+    if (fmt == SFX_FMT_ADPCM) {
+        if (len < 12) {
+            return channel;
+        }
+        max_samples = (uint32_t)(len - 12) * 2 + 1; // first sample is the predictor, then nibbles
+    } else {
+        max_samples = (uint32_t)(len - 8);
+    }
+    if (nsamples > max_samples) {
+        nsamples = max_samples;
+    }
 
+    int gain = vol * 2;
+    if (gain > 255) {
+        gain = 255;
+    } else if (gain < 0) {
+        gain = 0;
+    }
+
+    taskENTER_CRITICAL(&s_voice_mux);
     voice_t *v = &s_voice[channel];
     v->active = false; // stop the old voice while we re-fill the struct
     v->format = (uint8_t)fmt;
     v->nsamples = nsamples;
     v->pos = 0;
-    int gain = vol * 2;
-    v->gain = (uint8_t)(gain > 255 ? 255 : (gain < 0 ? 0 : gain));
+    v->gain = (uint8_t)gain;
     v->sample = 0;
     if (fmt == SFX_FMT_ADPCM) {
-        if (len < 12) {
-            return channel;
-        }
         v->predictor = (int16_t)(p[8] | (p[9] << 8));
         v->step_index = p[10] > 88 ? 88 : p[10];
         v->data = p + 12;
@@ -272,6 +297,7 @@ int I_StartSound(int id, int channel, int vol, int sep)
         v->data = p + 8;
     }
     v->active = true;
+    taskEXIT_CRITICAL(&s_voice_mux);
     s_stat_started++;
     return channel;
 }
@@ -281,7 +307,10 @@ int I_SoundIsPlaying(int channel)
     if (channel < 0 || channel >= VOICES) {
         return 0;
     }
-    return s_voice[channel].active;
+    taskENTER_CRITICAL(&s_voice_mux);
+    const int playing = s_voice[channel].active ? 1 : 0;
+    taskEXIT_CRITICAL(&s_voice_mux);
+    return playing;
 }
 
 void I_SetMusicVolume(int volume)
