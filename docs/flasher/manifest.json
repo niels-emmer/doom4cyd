@@ -1,0 +1,16 @@
+{
+  "name": "doom4cyd",
+  "version": "0.1.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        { "path": "bin/bootloader.bin", "offset": 4096 },
+        { "path": "bin/partition-table.bin", "offset": 32768 },
+        { "path": "bin/doom4cyd.bin", "offset": 65536 },
+        { "path": "bin/wad.bin", "offset": 720896 }
+      ]
+    }
+  ]
+}

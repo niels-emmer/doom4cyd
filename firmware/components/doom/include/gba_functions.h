@@ -104,14 +104,17 @@ inline static void* ByteFind(byte* mem, byte val, unsigned int count)
     return NULL;
 }
 
+// doom4cyd: on the desktop build these were no-ops (it kept saves in files). The CYD keeps
+// them in the 'saves' flash partition through the two hooks in port/sram.c.
+void SramRead(unsigned char* dst, unsigned int size, unsigned int offset);
+void SramWrite(const unsigned char* src, unsigned int size, unsigned int offset);
+
 inline static void SaveSRAM(const byte* eeprom, unsigned int size, unsigned int offset)
 {
 #ifdef GBA
     ByteCopy((byte*)(0xE000000 + offset), eeprom, size);
 #else
-    (void)eeprom; //Avoid unused parameter warning.
-    (void)size;   //Avoid unused parameter warning.
-    (void)offset; //Avoid unused parameter warning.
+    SramWrite(eeprom, size, offset);
 #endif
 }
 
@@ -120,9 +123,7 @@ inline static void LoadSRAM(byte* eeprom, unsigned int size, unsigned int offset
 #ifdef GBA
     ByteCopy(eeprom, (byte*)(0xE000000 + offset), size);
 #else
-    (void)eeprom; //Avoid unused parameter warning.
-    (void)size;   //Avoid unused parameter warning.
-    (void)offset; //Avoid unused parameter warning.
+    SramRead(eeprom, size, offset);
 #endif
 }
 

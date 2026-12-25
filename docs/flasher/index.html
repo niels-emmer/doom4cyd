@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doom4cyd — install Doom on your Cheap Yellow Display from your browser</title>
+<meta name="description" content="Flash doom4cyd v0.1.0 (Doom shareware Episode 1, touch controls, sound effects) to a Sunton ESP32-2432S028R CYD straight from Chrome or Edge. No toolchain: the browser writes firmware, WAD image and all over USB.">
+<meta name="theme-color" content="#0B0F14">
+<meta property="og:type" content="website">
+<meta property="og:title" content="doom4cyd — Doom on the Cheap Yellow Display">
+<meta property="og:description" content="Shareware Doom Episode 1 on a €15 ESP32 touchscreen: all nine maps, touch controls, DAC sound effects. Flash it from the browser.">
+<meta property="og:image" content="https://niels-emmer.github.io/doom4cyd/img/e1m1.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F14'/%3E%3Cpath d='M7 11h18v10H7z' fill='%23F5C542'/%3E%3Cpath d='M11 14h3v4h-3zM18 14h3v4h-3z' fill='%230B0F14'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0B0F14; --bg-soft: #0E141B; --panel: #141B23; --line: #223040; --line-soft: #1A2431;
+    --text: #E6EDF3; --muted: #9AA9B8; --accent: #F5C542; --accent-soft: rgba(245,197,66,.12);
+    --accent-ink: #241B00; --warn: #FCA5A5; --radius: 16px; --wrap: 1080px;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+  body {
+    margin: 0; font-family: var(--font); font-size: 16px; line-height: 1.62; color: var(--text);
+    background:
+      radial-gradient(900px 480px at 80% -8%, rgba(245,197,66,.10), transparent 62%),
+      radial-gradient(700px 420px at 6% 2%, rgba(220,38,38,.10), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  img { max-width: 100%; display: block; }
+  .wrap { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+  .skip-link { position: absolute; left: 12px; top: -48px; z-index: 20; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 8px; font-weight: 650; text-decoration: none; }
+  .skip-link:focus { top: 12px; }
+
+  .site-header { position: sticky; top: 0; z-index: 10; background: rgba(11,15,20,.86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line-soft); }
+  .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 62px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: -.01em; color: var(--text); text-decoration: none; }
+  .brand .suffix { color: var(--muted); font-weight: 500; }
+  .site-nav { display: flex; align-items: center; gap: 18px; font-size: 14px; }
+  .site-nav a { color: var(--muted); text-decoration: none; }
+  .site-nav a:hover { color: var(--text); }
+  .site-nav .nav-gh { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+  @media (max-width: 720px) { .site-nav a:not(.nav-gh) { display: none; } }
+
+  main { display: block; }
+  section { padding: 56px 0; }
+  @media (max-width: 720px) { section { padding: 40px 0; } }
+
+  .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; padding-top: 64px; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+  .eyebrow { margin: 0 0 12px; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--accent); font-weight: 700; }
+  h1 { margin: 0 0 16px; font-size: clamp(34px, 5vw, 54px); line-height: 1.05; letter-spacing: -.025em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { margin: 0 0 22px; font-size: 18px; color: var(--muted); max-width: 54ch; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; font-weight: 650; text-decoration: none; font-size: 15px; }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); }
+  .btn-ghost { border: 1px solid var(--line); color: var(--text); }
+  .hero-meta { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .hero-meta code { font-family: var(--mono); color: var(--text); }
+  .device { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+  .device-bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 10px; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .device img { border-radius: 10px; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  .device figcaption { margin: 10px 4px 2px; font-size: 13px; color: var(--muted); }
+
+  .section-head { max-width: 680px; margin-bottom: 26px; }
+  .kicker { display: block; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+  h2 { font-size: clamp(24px, 3.2vw, 34px); letter-spacing: -.02em; margin: 0 0 8px; }
+  h3 { margin: 0 0 4px; font-size: 17px; }
+  .section-head p { margin: 0; color: var(--muted); }
+
+  .install { display: grid; grid-template-columns: 1.2fr .8fr; gap: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+  @media (max-width: 820px) { .install { grid-template-columns: 1fr; } }
+  .install p { color: var(--muted); margin: 0 0 12px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .badge { font-family: var(--mono); font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(245,197,66,.3); }
+  .badge-plain { background: transparent; color: var(--muted); border-color: var(--line); }
+  .install-action { background: var(--bg-soft); border: 1px solid var(--line-soft); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; align-self: start; }
+  .install-action .label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .install-action .version { font-family: var(--mono); font-size: 13px; }
+  esp-web-install-button { display: block; margin-top: 4px; }
+  .install-help { font-size: 13px; color: var(--muted); margin: 4px 0 0 !important; }
+
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; padding: 0; }
+  @media (max-width: 720px) { .shots { grid-template-columns: 1fr; } }
+  .shots figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .shots img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  .shots figcaption { padding: 10px 14px 12px; font-size: 13.5px; color: var(--muted); }
+  .shots figcaption strong { color: var(--text); }
+
+  .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
+  .steps li { counter-increment: step; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; position: relative; }
+  .steps li::before { content: counter(step); position: absolute; top: 16px; right: 18px; font-family: var(--mono); font-size: 26px; font-weight: 700; color: rgba(245,197,66,.35); }
+  .steps p { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
+
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 820px) { .controls { grid-template-columns: 1fr; } }
+  .screen-map { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .screen-map svg { width: 100%; height: auto; display: block; }
+  .controls dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; }
+  .controls dt { font-family: var(--mono); font-size: 13px; color: var(--accent); white-space: nowrap; }
+  .controls dd { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  .need { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 820px) { .need { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .card h3 { margin-bottom: 8px; }
+  .card p, .card li { color: var(--muted); font-size: 14.5px; }
+  .card ul { margin: 0; padding-left: 18px; }
+  .card li + li { margin-top: 6px; }
+  .card strong { color: var(--text); }
+
+  details.faq { border-top: 1px solid var(--line-soft); padding: 16px 2px; }
+  details.faq:last-of-type { border-bottom: 1px solid var(--line-soft); }
+  details.faq summary { cursor: pointer; font-weight: 650; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  details.faq summary::after { content: "+"; color: var(--accent); font-family: var(--mono); }
+  details.faq[open] summary::after { content: "–"; }
+  details.faq p { margin: 10px 0 0; color: var(--muted); max-width: 78ch; }
+  details.faq code { font-family: var(--mono); font-size: 13px; color: var(--text); }
+
+  .warn-box { border: 1px solid rgba(252,165,165,.35); background: rgba(252,165,165,.06); border-radius: 12px; padding: 14px 16px; color: #FBD5D5; font-size: 14px; }
+  .warn-box strong { color: #fff; }
+
+  footer { border-top: 1px solid var(--line-soft); padding: 28px 0 40px; color: var(--muted); font-size: 13.5px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--text); }
+</style>
+<script type="module" src="vendor/esp-web-tools/install-button.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="https://github.com/niels-emmer/doom4cyd" rel="noopener">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="#0B0F14" stroke="#F5C542" stroke-opacity=".5"/>
+        <path d="M7 11h18v10H7z" fill="#F5C542"/>
+        <path d="M11 14h3v4h-3zM18 14h3v4h-3z" fill="#0B0F14"/>
+      </svg>
+      doom4cyd <span class="suffix">/ flasher</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#install">Install</a>
+      <a href="#controls">Controls</a>
+      <a href="#how">How to flash</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/niels-emmer/doom4cyd/blob/main/README.md" rel="noopener">Docs</a>
+      <a class="nav-gh" href="https://github.com/niels-emmer/doom4cyd" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.15-2.44-.48-2.6-.92-.14-.36-.23-.93-.63-1.32-.13-.14-.02-.4.32-.37.87.07 1.44.63 1.67 1.2.42.71 1.1.98 1.78.78.06-.44.24-.85.52-1.13-1.35-.15-2.77-.67-2.77-3.01 0-.66.24-1.2.63-1.63-.06-.15-.27-.77.06-1.61 0 0 .51-.16 1.67.63a5.8 5.8 0 0 1 3.04 0c1.16-.79 1.67-.63 1.67-.63.33.84.12 1.46.06 1.61.39.43.63.97.63 1.63 0 2.35-1.43 2.86-2.78 3.01.22.19.41.55.41 1.11 0 .8-.01 1.45-.01 1.65 0 .21.14.46.55.38A7.99 7.99 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">Doom 1993 · ESP32 · one click</p>
+        <h1 id="hero-title">Rip and tear, <em>on a €15 display.</em></h1>
+        <p class="lede">
+          Shareware <strong>Doom Episode 1</strong> running natively on the Sunton ESP32-2432S028R
+          "Cheap Yellow Display": all nine maps, the GBA-style status bar, touch controls designed for
+          the resistive screen, and sound effects through the board's speaker amp. This page flashes
+          firmware and game data over USB — Chrome or Edge writes them directly, no toolchain.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#install">Install firmware</a>
+          <a class="btn btn-ghost" href="https://github.com/niels-emmer/doom4cyd" rel="noopener">View source</a>
+        </div>
+        <p class="hero-meta">
+          Firmware <code>v0.1.0</code> · ESP32-WROOM-32 · 4&nbsp;MB flash · ILI9341 320×240 · XPT2046 touch · GPL-2.0
+        </p>
+      </div>
+      <figure class="device">
+        <div class="device-bar"><span>doom4cyd · E1M1</span><span>~22–28 fps</span></div>
+        <img src="img/e1m1.png" width="320" height="240" alt="Cheap Yellow Display showing E1M1: the start room with a blue floor pool, the pistol in the centre and the red-numbered status bar with AMMO 50, HEALTH 100%.">
+        <figcaption>The real screen, dumped from the board's frame buffer over serial.</figcaption>
+      </figure>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section id="install" aria-labelledby="install-title">
+      <div class="install">
+        <div>
+          <div class="badges">
+            <span class="badge">v0.1.0</span>
+            <span class="badge badge-plain">ESP32</span>
+            <span class="badge badge-plain">Web Serial</span>
+            <span class="badge badge-plain">one-click image</span>
+          </div>
+          <h2 id="install-title">Install doom4cyd on your board</h2>
+          <p>
+            Plug the board in with a USB <strong>data</strong> cable, then click install. Your browser
+            asks which serial port to use and writes four things in one pass: the bootloader, the new
+            partition table, the firmware, and the packed game data (a trimmed DOOM shareware WAD).
+            Nothing leaves your computer — the bytes go straight down the USB cable.
+          </p>
+          <p style="margin-bottom:0">
+            Requires desktop <strong>Chrome</strong> or <strong>Edge</strong> over HTTPS (or localhost).
+          </p>
+        </div>
+        <div class="install-action">
+          <span class="label">Browser installer</span>
+          <span class="version">doom4cyd 0.1.0 · 3.8 MB total</span>
+          <esp-web-install-button manifest="manifest.json">
+            <span slot="unsupported">This browser cannot talk to serial devices. Open this page in desktop Chrome or Edge.</span>
+            <span slot="not-allowed">Flashing needs a secure context. Serve this page over HTTPS or localhost.</span>
+          </esp-web-install-button>
+          <p class="install-help">
+            On a board that ran other firmware, leave <strong>Erase device</strong> checked: the
+            partition layout changes. Uncheck it only to keep your touch calibration.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="shots-title">
+      <div class="section-head">
+        <span class="kicker">What you get</span>
+        <h2 id="shots-title">The real screen, not a mock-up</h2>
+        <p>Three frames pulled from the board over the serial console: title, main menu and the E1M1 start room.</p>
+      </div>
+      <div class="shots">
+        <figure>
+          <img src="img/title.png" width="320" height="240" alt="The DOOM title screen: red demon top-left, DOOM logo, the marine and the id logo bottom right.">
+          <figcaption><strong>Title.</strong> The real DOOM title art at 240×160, upscaled to 320×213.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/menu.png" width="320" height="240" alt="The Doom main menu over the title screen: New Game, Options, Load Game, Save Game.">
+          <figcaption><strong>Menu.</strong> New Game → episode select (Knee-Deep in the Dead) → skill select.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/e1m1.png" width="320" height="240" alt="E1M1 start room with pistol and status bar.">
+          <figcaption><strong>E1M1.</strong> Status bar, weapon, 3D view — the touch overlay is drawn on the panel on top of this.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="controls" aria-labelledby="controls-title">
+      <div class="section-head">
+        <span class="kicker">Resistive touch</span>
+        <h2 id="controls-title">Controls</h2>
+        <p>A semi-transparent overlay turns the single-point touchscreen into a stick and five buttons. Everything is drawn over the game.</p>
+      </div>
+      <div class="controls">
+        <div class="screen-map" aria-hidden="true">
+          <svg viewBox="0 0 320 240" role="img" aria-label="Overlay layout: MENU top-left, MAP top-right, right column USE, RUN, STRAFE, FIRE, stick ring lower-left.">
+            <rect width="320" height="240" fill="#0B0F14"/>
+            <text x="160" y="98" text-anchor="middle" fill="#3b4a5a" font-family="monospace" font-size="15">game view 320×213</text>
+            <g fill="#F5C542" fill-opacity=".18" stroke="#F5C542" stroke-opacity=".6">
+              <rect x="3" y="3" width="72" height="28" rx="5"/>
+              <rect x="245" y="3" width="72" height="28" rx="5"/>
+              <rect x="200" y="36" width="117" height="54" rx="7"/>
+              <rect x="200" y="96" width="117" height="28" rx="7"/>
+              <rect x="200" y="130" width="117" height="28" rx="7"/>
+              <rect x="200" y="164" width="117" height="68" rx="9"/>
+            </g>
+            <circle cx="92" cy="150" r="52" fill="none" stroke="#F5C542" stroke-opacity=".5" stroke-width="2.5"/>
+            <circle cx="92" cy="150" r="17" fill="#E6EDF3" fill-opacity=".35"/>
+            <g fill="#E6EDF3" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">
+              <text x="39" y="21">MENU</text><text x="281" y="21">MAP</text>
+              <text x="258" y="68">USE</text><text x="258" y="115">RUN</text>
+              <text x="258" y="149">STRAFE</text><text x="258" y="203">FIRE</text>
+            </g>
+          </svg>
+        </div>
+        <dl>
+          <dt>stick</dt><dd>Drag up/down to walk, left/right to turn. The knob follows your thumb.</dd>
+          <dt>USE</dt><dd>Hold to open doors and flip switches; selects in the menus.</dd>
+          <dt>FIRE</dt><dd>Hold to shoot. Also goes back one menu level.</dd>
+          <dt>RUN</dt><dd>Toggle: always run (the engine's own always-run setting).</dd>
+          <dt>STRAFE</dt><dd>Toggle: the stick's left/right strafes instead of turning.</dd>
+          <dt>MENU / MAP</dt><dd>Top corners: open the Doom menu / the automap.</dd>
+          <dt>BOOT button</dt><dd>Opens the menu, and held at power-on it re-runs touch calibration.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="how" aria-labelledby="how-title">
+      <div class="section-head">
+        <span class="kicker">Three steps</span>
+        <h2 id="how-title">How to flash</h2>
+        <p>One board, one cable, about a minute. The board reboots into Doom when the write completes.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3>Connect the board</h3>
+          <p>Use a USB <strong>data</strong> cable into the micro-USB port of the ESP32-2432S028R.
+             The CH340 bridge appears as a serial port.</p>
+        </li>
+        <li>
+          <h3>Click Install</h3>
+          <p>Pick the matching serial port in the browser dialog. If none is listed, install the
+             CH340/CH341 driver and reconnect.</p>
+        </li>
+        <li>
+          <h3>Wait for &ldquo;Done&rdquo;</h3>
+          <p>The bootloader, partition table, firmware and WAD image are written. The board restarts
+             to the title screen, overlays the touch controls and walks you through four
+             calibration taps on first boot.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="need" aria-labelledby="need-title">
+      <div class="section-head">
+        <span class="kicker">Before you start</span>
+        <h2 id="need-title">What you need</h2>
+      </div>
+      <div class="need">
+        <div class="card">
+          <h3>Hardware and browser</h3>
+          <ul>
+            <li><strong>Chrome or Edge on a desktop</strong> — Web Serial is a Chromium feature; Safari and Firefox cannot flash.</li>
+            <li><strong>A USB data cable</strong> — charge-only cables power the board but carry no data.</li>
+            <li><strong>The original CYD</strong> — Sunton ESP32-2432S028R with an <strong>ILI9341</strong> panel and XPT2046 touch (the micro-USB board). CYD2USB clones with ST7789 or ILI9342 panels show a white screen: not supported.</li>
+            <li><strong>5 V over USB only.</strong> The CYD has no battery.</li>
+            <li><strong>Optional: a speaker</strong> — the board has a 2-pin <em>SPEAK</em> connector driven by its 8002A amplifier (GPIO26, DAC2). Many units ship without a speaker fitted; add a small 8&nbsp;Ω one if it's empty. Both pins are bridge outputs: never connect either to ground.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>What is in the image</h3>
+          <ul>
+            <li><strong>DOOM shareware v1.9</strong> (Episodes 1: Knee-Deep in the Dead), all nine maps including E1M8 and the secret E1M9.</li>
+            <li><strong>Touch controls</strong> with per-board calibration stored in NVS.</li>
+            <li><strong>Sound effects</strong> — the original DMX samples, re-encoded 4-bit ADPCM (11 kHz) and mixed on the ESP32 DAC.</li>
+            <li><strong>8 save slots</strong> in a flash partition: saves survive power-off and re-flashing the firmware.</li>
+            <li><strong>Automap, menus, cheats</strong> — the engine is real GBADoom/PrBoom.</li>
+            <li><em>Not included:</em> music, demo playback, help/credits screens — cut to fit 4 MB of flash (the full shareware WAD is 4.2 MB).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <div class="section-head">
+        <span class="kicker">Questions</span>
+        <h2 id="faq-title">FAQ</h2>
+      </div>
+      <details class="faq">
+        <summary>Is it real Doom?</summary>
+        <p>Yes. The engine is GBADoom (a Game Boy Advance port of PrBoom) reading the original shareware DOOM1.WAD v1.9 data. The WAD is pre-processed and trimmed to fit the board's 4 MB flash (music, demos and help screens are cut; all nine E1 maps, sprites, textures and sound effects are in).</p>
+      </details>
+      <details class="faq">
+        <summary>Why do I hear nothing?</summary>
+        <p>Check the board: the speaker is a 2-pin connector labelled <em>SPEAK</em> on the bottom edge — plug a small 8 Ω speaker, bridged, into the two pins. If a speaker is fitted and it is still silent, the amplifier's shutdown pin is on GPIO4 on this board family; the firmware drives it low at boot, and the red LED comes on with it.</p>
+      </details>
+      <details class="faq">
+        <summary>What does "Erase device" do?</summary>
+        <p>It wipes the whole flash before writing, including the NVS touch calibration. Doom's save slots live in their own partition (offset 0x3F8000) that this flasher does not touch, so saves survive — except that ticking <em>Erase device</em> erases those too. On a board that ran other firmware (the partition layout changes), leave it checked.</p>
+      </details>
+      <details class="faq">
+        <summary>How do I redo the touch calibration?</summary>
+        <p>Hold the <strong>BOOT</strong> button while powering the board on (or after a reset). The wizard shows four crosshairs: top-left, top-right, bottom-right, bottom-left; tap each firmly. The result is stored in NVS and survives re-flashes that leave NVS alone.</p>
+      </details>
+      <details class="faq">
+        <summary>White screen after flashing?</summary>
+        <p>That is a wrong panel driver, not a dead board: CYD2USB boards with ST7789 or ILI9342 panels are not supported. The firmware is built for the original micro-USB ILI9341 unit.</p>
+      </details>
+      <details class="faq">
+        <summary>How fast does it run?</summary>
+        <p>About 22–28 fps, rendering at 240×160 and upscaling to 320×213 (the classic GBA-resolution look). The frame buffer is 38 KB; there is no PSRAM on this board.</p>
+      </details>
+      <details class="faq">
+        <summary>Is any data collected?</summary>
+        <p>No. This is a static page with no analytics, no external fonts and no CDN. The flasher runs entirely in your browser; the firmware has no WiFi enabled and never touches the network.</p>
+      </details>
+      <details class="faq">
+        <summary>What am I allowed to do with it?</summary>
+        <p>The firmware is GPL-2.0 (Doom source licence), the DOOM shareware data remains id Software's under its own shareware terms, and the page's flasher component (esp-web-tools) is Apache-2.0. See the repository's NOTICE and README for the full picture.</p>
+      </details>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>doom4cyd v0.1.0 — Doom shareware © id Software; firmware GPL-2.0.</span>
+    <span>
+      <a href="https://github.com/niels-emmer/doom4cyd" rel="noopener">GitHub</a> ·
+      <a href="https://github.com/niels-emmer/doom4cyd/blob/main/docs/ARCHITECTURE.md" rel="noopener">Architecture</a> ·
+      <a href="https://github.com/niels-emmer/doom4cyd/blob/main/NOTICE" rel="noopener">Notice</a>
+    </span>
+  </div>
+</footer>
+</body>
+</html>

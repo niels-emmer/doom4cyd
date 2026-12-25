@@ -54,8 +54,18 @@ static void sram_flush(void)
     if (err == ESP_OK) {
         err = esp_partition_write(s_part, 0, s_shadow, SRAM_SHADOW_SIZE);
     }
+    if (err == ESP_OK) {
+        // Read back: a save that is only in RAM is worse than a reported failure.
+        unsigned char check[16];
+        err = esp_partition_read(s_part, 0, check, sizeof(check));
+        if (err == ESP_OK && memcmp(check, s_shadow, sizeof(check)) != 0) {
+            err = ESP_ERR_INVALID_CRC;
+        }
+    }
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "save flush failed: %s", esp_err_to_name(err));
+    } else {
+        ESP_LOGI(TAG, "saved %u bytes to flash", (unsigned)SRAM_SHADOW_SIZE);
     }
 }
 

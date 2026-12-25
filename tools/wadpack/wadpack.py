@@ -331,8 +331,9 @@ def wad_total(lumps):
 
 def run_gbawadutil(in_wad, out_wad, gbawadutil=None, docker_image=None):
     if gbawadutil:
-        subprocess.run([gbawadutil, "-in", in_wad, "-out", out_wad], check=True,
-                       cwd=os.path.dirname(os.path.abspath(gbawadutil)) or ".")
+        exe = os.path.abspath(gbawadutil)
+        # run from its own directory: it resolves data/gbadoom.wad from its executable path
+        subprocess.run([exe, "-in", in_wad, "-out", out_wad], check=True, cwd=os.path.dirname(exe))
         return
     if docker_image:
         script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),

@@ -75,7 +75,9 @@ def main():
     ap.add_argument("out", nargs="?", default="screenshot.png")
     ap.add_argument("--port", default="/dev/cu.usbserial-2014310")
     ap.add_argument("--wait", type=float, default=2.5, help="seconds after reset before asking")
-    ap.add_argument("--keys", default="", help="keys to send before the screenshot (space separated)")
+    ap.add_argument("--keys", default="",
+                    help="keys to send before the screenshot (space separated): "
+                         "use fire menu map wait, or a single character")
     ap.add_argument("--no-reset", action="store_true")
     ap.add_argument("--raw-frame", help="also write the raw 240x160 frame + lut json")
     args = ap.parse_args()
@@ -92,15 +94,13 @@ def main():
     s.rts = True
     time.sleep(args.wait)
 
+    keybytes = {"use": b" ", "fire": b"f", "menu": b"m", "map": b"t"}
     for key in args.keys.split():
-        if key == "stop":
+        if key == "wait":
             time.sleep(1.0)
-        elif key.startswith("hold"):
-            s.write(key.split(":")[1].encode())
-            time.sleep(0.5)
         else:
-            s.write(key.encode())
-            time.sleep(0.25)
+            s.write(keybytes.get(key, key.encode()))
+            time.sleep(0.45)
     s.reset_input_buffer()
     s.write(b"p")
 
