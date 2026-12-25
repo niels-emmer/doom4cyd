@@ -22,6 +22,11 @@ jobs:
     name: firmware + WAD image
     runs-on: ubuntu-latest
     container: espressif/idf:release-v6.2
+    defaults:
+      run:
+        # the IDF image activates its toolchain from a login shell; in plain sh neither idf.py
+        # nor python3 is on PATH
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
@@ -36,23 +41,27 @@ jobs:
 
       - name: Build firmware
         run: |
-          source /opt/esp/idf/export.sh >/dev/null 2>&1
+          source /opt/esp/idf/export.sh
           cd firmware
           rm -f sdkconfig sdkconfig.old
           idf.py build
 
       - name: Pack the WAD image
         run: |
+          source /opt/esp/idf/export.sh
           python3 tools/wadpack/wadpack.py \
             --in vendor/DOOM1.WAD \
             --gbawadutil tools/gbawadutil/GbaWadUtil/GbaWadUtil \
             --out firmware/build/wad.bin
 
       - name: Verify the packed image (host tests see firmware/build/wad.bin)
-        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+        run: |
+          source /opt/esp/idf/export.sh
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Check the flasher artefacts are consistent
         run: |
+          source /opt/esp/idf/export.sh
           python3 - <<'PY'
           import json, os, struct
           manifest = json.load(open("docs/flasher/manifest.json"))
